@@ -2,7 +2,7 @@
 
 **Role:** Product manager, sole owner (problem framing, evaluation design, decisions, prototype UI). Built with Claude Code.
 **Data:** Public San Francisco fire-alarm dispatch records, about 130,000 alarms. No proprietary content.
-**Links:** [Repository](https://github.com/eranwachman/alarm-triage-agent) · [Live console demo](DEMO-URL)
+**Links:** [Repository](https://github.com/eranwachman/alarm-triage-agent) · [Live console demo](https://eranwachman.github.io/alarm-triage-agent/)
 
 ## The question
 
