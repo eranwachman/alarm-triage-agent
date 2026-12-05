@@ -1,0 +1,8 @@
+Call Number,Unit ID,Call Type,Received DtTm,Call Final Disposition,Final Priority,Address
+1001,E01,Alarms,2024-01-05T10:00:00,Fire,3,100 MAIN ST
+1001,T01,Alarms,2024-01-05T10:00:05,Fire,3,100 MAIN ST
+1002,E02,Alarms,2024-01-06T11:30:00,Code 2 Transport,2,200 OAK ST
+1003,E03,Alarms,2024-01-07T03:15:00,Cancelled,2,100 MAIN ST
+1004,E01,Alarms,2024-01-08T22:45:00,No Merit,2,300 PINE ST
+1004,E04,Alarms,2024-01-08T22:45:10,No Merit,2,300 PINE ST
+1004,T02,Alarms,2024-01-08T22:45:20,No Merit,2,300 PINE ST
