@@ -1,0 +1,118 @@
+{
+  "n_scored": 400,
+  "n_failed": 0,
+  "n_substantial": 200,
+  "auc": {
+    "B1 area history": 0.6596,
+    "B2 history + time": 0.6546,
+    "Agent v3": 0.634
+  },
+  "diff": {
+    "B2 history + time": {
+      "lo": -0.0388,
+      "hi": -0.0022,
+      "verdict": "baseline better"
+    },
+    "B1 area history": {
+      "lo": -0.0564,
+      "hi": 0.0059,
+      "verdict": "no clear difference"
+    }
+  },
+  "deprioritization": {
+    "B1 area history": [
+      {
+        "fraction": 0.2,
+        "miss_rate": 0.13,
+        "routine_captured": 0.27
+      },
+      {
+        "fraction": 0.3,
+        "miss_rate": 0.19,
+        "routine_captured": 0.41
+      },
+      {
+        "fraction": 0.4,
+        "miss_rate": 0.29,
+        "routine_captured": 0.51
+      },
+      {
+        "fraction": 0.5,
+        "miss_rate": 0.39,
+        "routine_captured": 0.61
+      }
+    ],
+    "B2 history + time": [
+      {
+        "fraction": 0.2,
+        "miss_rate": 0.135,
+        "routine_captured": 0.265
+      },
+      {
+        "fraction": 0.3,
+        "miss_rate": 0.23,
+        "routine_captured": 0.37
+      },
+      {
+        "fraction": 0.4,
+        "miss_rate": 0.3,
+        "routine_captured": 0.5
+      },
+      {
+        "fraction": 0.5,
+        "miss_rate": 0.395,
+        "routine_captured": 0.605
+      }
+    ],
+    "Agent v3": [
+      {
+        "fraction": 0.2,
+        "miss_rate": 0.145,
+        "routine_captured": 0.255
+      },
+      {
+        "fraction": 0.3,
+        "miss_rate": 0.235,
+        "routine_captured": 0.365
+      },
+      {
+        "fraction": 0.4,
+        "miss_rate": 0.305,
+        "routine_captured": 0.495
+      },
+      {
+        "fraction": 0.5,
+        "miss_rate": 0.39,
+        "routine_captured": 0.61
+      }
+    ]
+  },
+  "tokens_in": 1379973,
+  "tokens_out": 280520,
+  "cost_usd": 0.2783,
+  "faithfulness": {
+    "strict": {
+      "items": 3294,
+      "supported": 3294,
+      "alarms_fully_supported": 400
+    },
+    "normalized": {
+      "items": 3294,
+      "supported": 3294,
+      "alarms_fully_supported": 400
+    }
+  },
+  "baselines_full_test_period": {
+    "n": 9088,
+    "n_substantial": 1590,
+    "auc_b1": 0.6215,
+    "auc_b2": 0.6292,
+    "b2_minus_b1_interval": [
+      0.0012,
+      0.0142
+    ]
+  },
+  "model": "claude-haiku-5-5",
+  "agent_version": "v3",
+  "test_from": "2025-07-01"
+}
