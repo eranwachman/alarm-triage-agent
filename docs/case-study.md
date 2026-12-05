@@ -2,7 +2,7 @@
 
 **Role:** Product manager, sole owner (problem framing, evaluation design, decisions, prototype UI). Built with Claude Code.
 **Data:** Public San Francisco fire-alarm dispatch records, about 130,000 alarms. No proprietary content.
-**Links:** [Repository](REPO-URL) · [Live console demo](DEMO-URL)
+**Links:** [Repository](https://github.com/eranwachman/alarm-triage-agent) · [Live console demo](DEMO-URL)
 
 ## The question
 
@@ -45,7 +45,3 @@ I define the success measure before building, set a cheap baseline before reachi
 One model, one prompt, one run. Balanced test samples overstate how common substantial alarms are. The label is a proxy for response effort. A larger model was not tested.
 
 ---
-
-### Short version for LinkedIn
-
-I tested whether an AI agent can triage fire alarms better than free statistics, using 130,000 public San Francisco alarms. It couldn't. On 400 held-out alarms, the agent scored 0.634 against 0.655 and 0.660 for two free baselines (0.5 is a coin flip), and no version was safe to automate. Its explanations were solid, though: all 3,294 numbers it cited matched its tool output. My product call: don't ship the LLM as the scorer. Use it, if at all, to explain a transparent score, with every number checked. I wrote down my expectations before the single final test run and published the loss. Repo and live console demo: REPO-URL
