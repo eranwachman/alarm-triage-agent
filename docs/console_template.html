@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alarm triage review console (prototype, public data)</title>
+<style>
+:root{
+  --bg:#0b0a07; --bg2:#12100a; --line:#3b2f12; --dim:#8c6b2c; --mid:#c99a3b; --amber:#ffb53d;
+  --txt:#ecdcb0; --red:#ff5b3a; --ok:#8fd694; --sel:#ffb53d;
+  --mono: ui-monospace,"Cascadia Mono","SF Mono",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font:13px/1.45 var(--mono);font-variant-numeric:tabular-nums}
+body{display:grid;grid-template-rows:auto auto 1fr auto;height:100vh;overflow:hidden;
+  background-image:repeating-linear-gradient(0deg,rgba(255,181,61,.025) 0,rgba(255,181,61,.025) 1px,transparent 1px,transparent 3px)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--amber);color:#000}
+.lbl{color:var(--dim);text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+
+/* top bar */
+header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--amber);text-transform:uppercase}
+header h1 span{color:var(--dim);font-weight:400}
+.proto{border:1px solid var(--red);color:var(--red);padding:1px 8px;letter-spacing:.14em;font-size:11px;text-transform:uppercase;white-space:nowrap}
+
+/* controls */
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:end;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.seg{display:flex;gap:0}
+.seg button{border:1px solid var(--line);padding:5px 12px 6px;margin-right:-1px;text-align:left;min-width:132px}
+.seg button .n{display:block;font-weight:700;letter-spacing:.06em}
+.seg button .a{display:block;color:var(--dim);font-size:11px}
+.seg button[aria-pressed=true]{background:var(--amber);color:#000;border-color:var(--amber)}
+.seg button[aria-pressed=true] .a{color:#3a2a05}
+.slide{min-width:260px}
+.slide input{width:100%;accent-color:var(--amber);margin:6px 0 2px}
+.read{color:var(--txt)}
+.read b{color:var(--amber)} .read .bad{color:var(--red);font-weight:700}
+.tog{border:1px solid var(--line);padding:6px 12px;white-space:nowrap}
+.tog[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+
+/* main */
+main{display:grid;grid-template-columns:minmax(420px,1.15fr) minmax(360px,1fr);min-height:0}
+.queue{overflow:auto;border-right:1px solid var(--line);min-height:0}
+.queue table{width:100%;border-collapse:collapse}
+.queue th{position:sticky;top:0;background:var(--bg);text-align:left;font-weight:400;padding:6px 8px;border-bottom:1px solid var(--line)}
+.queue td{padding:3px 8px;white-space:nowrap;border-bottom:1px solid rgba(59,47,18,.45)}
+.queue tr.row{cursor:pointer}
+.queue tr.row:hover td{background:rgba(255,181,61,.07)}
+.queue tr.row.sel td{background:var(--sel);color:#000}
+.queue tr.row.aside td{color:var(--dim)}
+.queue tr.row.aside.sel td{color:#000}
+.queue td.addr{max-width:230px;overflow:hidden;text-overflow:ellipsis}
+.bar{letter-spacing:-.05em;color:var(--amber)}
+.queue tr.row.aside .bar{color:var(--dim)}
+.queue tr.row.sel .bar{color:#000}
+.cut td{padding:6px 8px;color:var(--amber);letter-spacing:.2em;text-transform:uppercase;font-size:11px;border-top:1px dashed var(--amber);border-bottom:1px dashed var(--amber);background:rgba(255,181,61,.06)}
+.tag{display:inline-block;min-width:3ch;text-align:center;border:1px solid currentColor;padding:0 4px;font-size:11px}
+.tag.s{color:var(--red)} .tag.r{color:var(--ok)}
+tr.sel .tag{color:#000}
+
+.detail{overflow:auto;padding:14px 18px 24px;min-height:0}
+.sec{margin-top:16px}
+.sec:first-child{margin-top:0}
+.sec h2{font-size:11px;font-weight:400;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.sec h2::after{content:"";flex:1;border-top:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:2px 12px}
+.kv dt{color:var(--dim)}
+.sc{display:grid;grid-template-columns:190px 1fr 56px;gap:10px;align-items:center;padding:2px 0}
+.sc.ship .nm{color:var(--amber)}
+.sc .nm small{color:var(--dim)}
+.why{white-space:pre-wrap;border-left:2px solid var(--amber);padding:2px 0 2px 12px}
+.ev{width:100%;border-collapse:collapse}
+.ev td{padding:2px 0;border-bottom:1px solid rgba(59,47,18,.45)}
+.ev td:last-child{text-align:right;white-space:nowrap}
+.ok{color:var(--ok)} .no{color:var(--red)}
+details{margin-top:4px} summary{cursor:pointer;color:var(--mid)} summary:hover{color:var(--amber)}
+pre{white-space:pre-wrap;color:var(--mid);padding:6px 0 0 12px}
+.outcome{border:1px solid var(--red);padding:8px 12px;color:var(--red)}
+.hidden-out{border:1px dashed var(--line);padding:8px 12px;color:var(--dim)}
+.empty{color:var(--dim);padding:40px 0}
+
+footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:7px 16px;border-top:1px solid var(--line);color:var(--dim);font-size:11px}
+footer kbd{border:1px solid var(--line);padding:0 5px;color:var(--mid)}
+@media (max-width:900px){
+  body{height:auto;overflow:auto;display:block}
+  .ctl{grid-template-columns:1fr;gap:12px}
+  main{grid-template-columns:1fr}
+  .queue{max-height:55vh;border-right:0;border-bottom:1px solid var(--line)}
+  .seg{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Alarm triage <span>/ review console</span></h1>
+  <div class="lbl" id="meta"></div>
+  <div class="proto">Prototype · public SF data</div>
+</header>
+
+<section class="ctl">
+  <div>
+    <div class="lbl" style="margin-bottom:5px">Rank queue by</div>
+    <div class="seg" id="seg"></div>
+  </div>
+  <div class="slide">
+    <div class="lbl">Set aside the lowest <b id="pctv" style="color:var(--amber)">20</b>% of the queue</div>
+    <input id="pct" type="range" min="0" max="50" step="5" value="20" aria-label="Percent of queue to set aside">
+    <div class="read" id="read"></div>
+  </div>
+  <button class="tog" id="rev" aria-pressed="false">Reveal outcomes [r]</button>
+</section>
+
+<main>
+  <div class="queue"><table id="q"><thead><tr>
+    <th>#</th><th>Received</th><th>Location</th><th>Area</th><th>Score</th><th></th>
+  </tr></thead><tbody id="qb"></tbody></table></div>
+  <div class="detail" id="d"></div>
+</main>
+
+<footer>
+  <span><kbd>j</kbd>/<kbd>k</kbd> move &nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> ranking &nbsp; <kbd>[</kbd><kbd>]</kbd> set-aside &nbsp; <kbd>r</kbd> outcomes</span>
+  <span>A weak ranking aid, not automation. The operator decides. Outcome labels are an evaluation view and are unknown in live use.</span>
+</footer>
+
+<script>
+"use strict";
+const DATA = /*__PAYLOAD__*/null;
+const SRC = [
+  {k:"b2", name:"B2 history+time", tag:"shipped", full:"B2 area history + time slot"},
+  {k:"b1", name:"B1 area history", tag:"baseline", full:"B1 area history"},
+  {k:"ag", name:"Agent (LLM)", tag:"compared", full:"LLM agent with history tools"}
+];
+const AUCNAME = {b1:"B1 area history", b2:"B2 history + time", ag:null};
+const st = {src:"b2", pct:20, reveal:false, sel:0};
+const $ = id => document.getElementById(id);
+function el(tag, cls, text){const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e;}
+const fmt2 = x => (x==null?"–":x.toFixed(2).replace(/^0/,""));
+const bar = (p,n=10) => {const f=Math.max(0,Math.min(n,Math.round(p*n/0.6))); return "█".repeat(f)+"░".repeat(n-f);}; // scale: 0.6 = full bar
+
+function aucFor(k){
+  if(!DATA||!DATA.auc) return null;
+  if(k==="ag"){const key=Object.keys(DATA.auc).find(n=>/^Agent/.test(n)); return key?DATA.auc[key]:null;}
+  return DATA.auc[AUCNAME[k]] ?? null;
+}
+function ranked(){
+  const key=st.src;
+  const idx = DATA.alarms.map((a,i)=>({a,i}));
+  idx.sort((x,y)=> (y.a.s[key]-x.a.s[key]) || (x.i-y.i));
+  return idx.map(o=>o.a);
+}
+function setAsideCount(n){ return Math.round(n*st.pct/100); }
+
+function buildSeg(){
+  const seg=$("seg"); seg.textContent="";
+  SRC.forEach((s,i)=>{
+    const b=el("button"); b.setAttribute("aria-pressed", String(st.src===s.k));
+    b.append(el("span","n",`${i+1} ${s.name}`));
+    const auc=aucFor(s.k);
+    b.append(el("span","a", `${s.tag}${auc!=null?` · AUC ${auc.toFixed(3)}`:""}`));
+    b.onclick=()=>{st.src=s.k; st.sel=0; render();};
+    seg.append(b);
+  });
+}
+
+function readout(list){
+  const n=list.length, k=setAsideCount(n);
+  const tail=list.slice(n-k);
+  const totS=list.filter(a=>a.label==="substantial").length, totR=n-totS;
+  const miss=tail.filter(a=>a.label==="substantial").length, clr=k-miss;
+  const r=$("read"); r.textContent="";
+  r.append("sets aside ", el("b",null,`${k}`), ` of ${n} · clears `, el("b",null,`${clr}/${totR}`), " routine · ");
+  r.append(el("span","bad",`misses ${miss}/${totS} substantial (${totS?Math.round(100*miss/totS):0}%)`));
+}
+
+function renderQueue(list){
+  const body=$("qb"); body.textContent="";
+  const n=list.length, k=setAsideCount(n), cut=n-k;
+  list.forEach((a,i)=>{
+    if(k>0 && i===cut){
+      const tr=el("tr","cut"), td=el("td",null,`── set-aside line · ${k} alarms below ──`); td.colSpan=6; tr.append(td); body.append(tr);
+    }
+    const tr=el("tr","row"+(i>=cut&&k>0?" aside":"")+(i===st.sel?" sel":""));
+    tr.dataset.i=i;
+    const when=(a.t||"").replace("T"," ").slice(0,16);
+    tr.append(el("td",null,String(i+1).padStart(3,"0")), el("td",null,when), el("td","addr",a.addr||"–"),
+              el("td",null,a.sa?`SA ${a.sa}`:"–"));
+    const sc=el("td","bar"); sc.append(el("span",null,bar(a.s[st.src])+" "+fmt2(a.s[st.src]))); tr.append(sc);
+    const o=el("td"); if(st.reveal){o.append(el("span","tag "+(a.label==="substantial"?"s":"r"), a.label==="substantial"?"SUB":"RTN"));} tr.append(o);
+    tr.onclick=()=>{st.sel=i; render(false);};
+    body.append(tr);
+  });
+}
+
+function evRow(e, log){
+  const tr=el("tr");
+  const good = e.check==="supported"||e.check==="label_annotated";
+  tr.append(el("td",null,`${e.tool}.${e.field}`), el("td",null,String(e.value)));
+  tr.append(el("td", good?"ok":"no", good?"✓ matches tool output":`✗ ${e.check}`));
+  return tr;
+}
+
+function renderDetail(list){
+  const d=$("d"); d.textContent="";
+  const a=list[st.sel];
+  if(!a){d.append(el("div","empty","No alarm selected."));return;}
+
+  let s=el("section","sec"); s.append(el("h2",null,"Alarm"));
+  const kv=el("dl","kv");
+  [["Call", a.id],["Received",(a.t||"").replace("T"," ")],["Location",a.addr],["Neighborhood",a.nb],["Station area",a.sa],["Battalion",a.bat]]
+    .forEach(([k,v])=>{kv.append(el("dt",null,k), el("dd",null,v||"–"));});
+  s.append(kv); d.append(s);
+
+  s=el("section","sec"); s.append(el("h2",null,"Scores"));
+  SRC.forEach(x=>{
+    const row=el("div","sc"+(x.k===st.src?" ship":""));
+    const nm=el("span","nm"); nm.append(x.name+" ", el("small",null,x.k===st.src?"◄ ranking":"")); 
+    row.append(nm, el("span","bar",bar(a.s[x.k],24)), el("span",null,fmt2(a.s[x.k])));
+    s.append(row);
+  });
+  d.append(s);
+
+  s=el("section","sec"); s.append(el("h2",null,"Agent reasoning (explanation only)"));
+  s.append(el("div","why",a.why||"(no explanation)")); d.append(s);
+
+  s=el("section","sec"); s.append(el("h2",null,`Cited evidence · ${a.ev.filter(e=>e.check==="supported"||e.check==="label_annotated").length}/${a.ev.length} verified`));
+  const t=el("table","ev"); a.ev.forEach(e=>t.append(evRow(e))); s.append(t);
+  const det=el("details"); det.append(el("summary",null,`Tool calls (${a.tools.length})`));
+  det.append(el("pre",null,a.tools.map(c=>c.name+"\n"+Object.entries(c.out).map(([k,v])=>`  ${k}: ${typeof v==="object"?JSON.stringify(v):v}`).join("\n")).join("\n\n")));
+  s.append(det); d.append(s);
+
+  s=el("section","sec"); s.append(el("h2",null,"Outcome (evaluation view)"));
+  if(st.reveal){
+    s.append(el("div","outcome", a.label==="substantial"
+      ? "SUBSTANTIAL: long stay or 5+ units. Rank in this queue: "+(st.sel+1)+" of "+list.length+"."
+      : "ROUTINE: no unit reached the scene, or a short stay with 4 or fewer units. Rank: "+(st.sel+1)+" of "+list.length+"."));
+  } else {
+    s.append(el("div","hidden-out","Hidden, as it would be in live use. Press r to reveal."));
+  }
+  d.append(s);
+}
+
+function render(rebuildSeg=true){
+  const list=ranked();
+  if(rebuildSeg) buildSeg();
+  $("pctv").textContent=st.pct; $("pct").value=st.pct;
+  $("rev").setAttribute("aria-pressed", String(st.reveal));
+  readout(list); renderQueue(list); renderDetail(list);
+  const sel=document.querySelector("tr.row.sel"); if(sel) sel.scrollIntoView({block:"nearest"});
+}
+
+$("pct").oninput=e=>{st.pct=+e.target.value; render(false);};
+$("rev").onclick=()=>{st.reveal=!st.reveal; render(false);};
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"&&e.key.length>1) return;
+  const n=DATA.alarms.length;
+  if(e.key==="j"||e.key==="ArrowDown"){st.sel=Math.min(n-1,st.sel+1); e.preventDefault();}
+  else if(e.key==="k"||e.key==="ArrowUp"){st.sel=Math.max(0,st.sel-1); e.preventDefault();}
+  else if(e.key==="1"){st.src="b2";st.sel=0;} else if(e.key==="2"){st.src="b1";st.sel=0;} else if(e.key==="3"){st.src="ag";st.sel=0;}
+  else if(e.key==="r"){st.reveal=!st.reveal;}
+  else if(e.key==="["){st.pct=Math.max(0,st.pct-5);} else if(e.key==="]"){st.pct=Math.min(50,st.pct+5);}
+  else return;
+  render();
+});
+
+if(DATA&&DATA.alarms&&DATA.alarms.length){
+  $("meta").textContent=`${DATA.alarms.length} held-out test alarms · from ${DATA.test_from||"?"} · agent ${DATA.agent_version||""} / ${DATA.model||""}`;
+  render();
+} else {
+  $("d").append(el("div","empty","No data embedded. Run scripts/build_console.py to generate this page."));
+}
+</script>
+</body>
+</html>
